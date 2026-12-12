@@ -144,7 +144,7 @@ function sidebar(){
 }
 function workspace(){
  const titles=[['check','Check a vacancy'],['search','Find roles'],['guide','Explore directions']];
- return `<div class="desk"><section class="panel"><div class="tabs" aria-label="Workspace tools">${titles.map(([id,t])=>`<button type="button" data-tab="${id}" aria-pressed="${tab===id}">${t}</button>`).join('')}</div><div class="panel-pad">${tab==='check'?checkForm():tab==='search'?searchForm():guideForm()}</div></section>${sidebar()}</div>`;
+ return `<div class="desk"><section class="panel"><div class="tabs" role="tablist" aria-label="Workspace tools">${titles.map(([id,t])=>`<button type="button" role="tab" data-tab="${id}" aria-pressed="${tab===id}" aria-selected="${tab===id}">${t}</button>`).join('')}</div><div class="panel-pad">${tab==='check'?checkForm():tab==='search'?searchForm():guideForm()}</div></section>${sidebar()}</div>`;
 }
 function checkForm(){
  return `<h2>Check a vacancy</h2><p class="sub">See what fits, what needs a closer look, and what to do next.</p><div class="switch" aria-label="Vacancy input">${['link','text'].map(m=>`<button type="button" data-mode="${m}" aria-pressed="${mode===m}">${m==='link'?'Job link':'Job description'}</button>`).join('')}</div>
@@ -165,12 +165,12 @@ function detail(){
  const sNames={unknown:'Not stated',unclear:'Needs clarification',offered:'Advert mentions availability',excluded:'Explicitly excluded'};
  const record=state.saved.find(x=>x.id===job.id),saved=!!record;
  return `<article id="assessment"><hr><div class="row"><span class="tag ${['Skip','Ask first','Check opening'].includes(v.action)?'amber':''}">${esc(v.action)}</span><span class="source">${esc(sample?'Fictional example':verified?'Listed by employer feed':job.status==='snapshot'?'Saved copy · availability unverified':job.status==='missing'?'Listing unavailable':'Pasted text · availability unverified')}</span></div>
- <h3 style="margin-top:14px">${esc(job.title)}</h3><p class="small">${esc([job.company,job.location].filter(Boolean).join(' · '))}</p><p>${esc(v.reason)}</p>
+ <h3 class="line">${esc(job.title)}</h3><p class="small">${esc([job.company,job.location].filter(Boolean).join(' · '))}</p><p>${esc(v.reason)}</p>
  ${job.status==='snapshot'&&job.url?button('Recheck employer listing','recheck'):''}
  ${verified?`<p class="meta">Checked ${esc(formatDate(job.checkedAt))} via ${esc(job.source)}. ${link('View employer listing',job.url,'text-button')}</p>`:''}
  <div class="result"><h4>Employer licence</h4>${registerNote(job)}<h4>Vacancy sponsorship</h4><div>${esc(sNames[v.s.status])}</div>${v.s.quote?`<blockquote>${esc(v.s.quote.slice(0,550))}</blockquote>`:''}${m?`<p class="small">${esc(m.place)} · ${m.sponsor?'Sponsorship required':'Sponsorship not required'}</p>`:''}</div>
  <h4>Experience in common</h4>${v.common.length?`<div class="chips">${v.common.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div><details><summary>See your matching examples</summary><ul class="plainlist">${v.hits.slice(0,4).map(x=>`<li>${esc(x.line)}</li>`).join('')}</ul></details>`:`<p class="small">${p.experience?'No matching terms found in your profile. Review transferable experience manually.':'Add your experience to compare it with the advert.'} <a href="#profile">Edit profile</a></p>`}
- ${sample?'':`<div class="actions group">${button(saved?'View saved role':'Save role',saved?'view-saved':'save','btn')}${job.url&&job.status!=='missing'?`<a class="btn alt" data-start-application href="${esc(safeHref(job.url))}" target="_blank" rel="noopener noreferrer">Apply on employer site</a>`:''}${tracked?'<a href="#applications">View application</a>':job.status!=='missing'?button('I’ve applied','confirm-active'):''}</div>`}
+ ${sample?'':`<div class="actions group">${button(saved?'View saved role':'Save role',saved?'view-saved':'save','btn')}${job.url&&job.status!=='missing'?`<a class="btn alt" data-start-application href="${esc(safeHref(job.url))}" target="_blank" rel="noopener noreferrer">Apply on employer site</a>`:''}${tracked?'<a class="linkbtn" href="#applications">View application</a>':job.status!=='missing'?button('I’ve applied','confirm-active'):''}</div>`}
  ${job.status!=='missing'?`<details><summary>Outreach and contact</summary><p class="small line">${contacts.length?'Recruitment contact mentioned in this advert. Confirm the recipient before using the draft.':'No recruitment contact identified in the advert.'}</p>${contacts.map(x=>`<div><a href="${esc(contactLink(x))}" target="_blank" rel="noopener noreferrer">${esc(x)}</a></div>`).join('')}${job.company?link('Look up the hiring team','https://www.google.com/search?q='+encodeURIComponent(job.company+' recruitment talent acquisition '+job.title),'linkbtn'):''}<label for="email-draft">Editable email draft</label><textarea id="email-draft" rows="8">${esc(record?.emailDraft??outreach(job,p,v,m))}</textarea><div class="actions">${button('Copy draft','copy','linkbtn')}</div></details>
  <details><summary>Tailor a CV draft</summary><p class="small line">Build an editable text CV from your profile. Relevant examples are selected from your own words.</p>${p.experience?`${button('Prepare CV draft','cv')}<div id="cv-output"></div>`:`<a href="#profile">Add your experience</a>`}</details>
  <details><summary>Vacancy text</summary><p class="quote">${esc(job.text||'No description supplied by the source.')}</p></details>`:''}</article>`;
@@ -196,7 +196,7 @@ function profileView(){
 }
 const stages=['Saved','Enquiry sent','Applied','Interview','Offer','Closed'];
 function savedView(){
- return `<div class="content">${panel(`<h2>Saved roles</h2><p class="sub">Keep the vacancy, your application stage and your next follow-up together.</p>${state.saved.length?`<div class="items">${state.saved.map((j,i)=>`<article class="item"><div class="row"><h3>${esc(j.title)}</h3><span class="tag grey">${esc(j.stage)}</span></div><p class="small">${esc([j.company,j.location].filter(Boolean).join(' · '))}</p>${applications.some(row=>row.id===j.id)?'<a href="#applications">Manage application and follow-up</a>':`<div class="split"><div class="group"><label for="stage-${i}">Stage</label><select id="stage-${i}" data-stage="${i}">${stages.map(s=>`<option ${s===j.stage?'selected':''}>${s}</option>`).join('')}</select></div><div class="group"><label for="date-${i}">Follow up on</label><input type="date" id="date-${i}" data-date="${i}" value="${esc(j.followup||'')}"></div></div>`}<label for="note-${i}">Notes or reason for closing</label><textarea id="note-${i}" data-note="${i}" rows="2" maxlength="5000">${esc(j.note||'')}</textarea><div class="actions"><button class="btn alt" data-reopen="${i}">Review role</button>${j.url?link('Open original',j.url,'linkbtn'):''}<button class="text-button" data-forget="${i}">Remove</button></div></article>`).join('')}</div>`:`<p class="empty">Your saved roles will appear here after you check a vacancy.</p><a class="btn" href="#workspace">Check a vacancy</a>`}`)}</div>`;
+ return `<div class="content">${panel(`<h2>Saved roles</h2><p class="sub">Keep the vacancy, your application stage and your next follow-up together.</p>${state.saved.length?`<div class="items">${state.saved.map((j,i)=>`<article class="item"><div class="row"><h3>${esc(j.title)}</h3><span class="tag grey">${esc(j.stage)}</span></div><p class="small">${esc([j.company,j.location].filter(Boolean).join(' · '))}</p>${applications.some(row=>row.id===j.id)?'<a class="linkbtn" href="#applications">Manage application and follow-up</a>':`<div class="split"><div class="group"><label for="stage-${i}">Stage</label><select id="stage-${i}" data-stage="${i}">${stages.map(s=>`<option ${s===j.stage?'selected':''}>${s}</option>`).join('')}</select></div><div class="group"><label for="date-${i}">Follow up on</label><input type="date" id="date-${i}" data-date="${i}" value="${esc(j.followup||'')}"></div></div>`}<label for="note-${i}">Notes or reason for closing</label><textarea id="note-${i}" data-note="${i}" rows="2" maxlength="5000">${esc(j.note||'')}</textarea><div class="actions"><button class="btn alt" data-reopen="${i}">Review role</button>${j.url?link('Open original',j.url,'linkbtn'):''}<button class="text-button" data-forget="${i}">Remove</button></div></article>`).join('')}</div>`:`<p class="empty">Your saved roles will appear here after you check a vacancy.</p><a class="btn" href="#workspace">Check a vacancy</a>`}`)}</div>`;
 }
 function render(){
  ++revision;
@@ -287,7 +287,7 @@ function updateBuffer(el){
  const map={'job-url':'url','paste-title':'title','paste-company':'company','paste-text':'text'};if(map[el.id])buffer[map[el.id]]=el.value;
  if(el.id==='query')searchText=el.value;if(el.id==='location')searchMarket=el.value;if(el.id==='guide-text')guideText=el.value;
  if(active&&['cv-draft','email-draft'].includes(el.id)){const job=state.saved.find(j=>j.id===active.id);if(job){job[el.id==='cv-draft'?'cvDraft':'emailDraft']=el.value;persist();}}
- if(el.dataset.note!=null){state.saved[Number(el.dataset.note)].note=el.value;persist();}
+ if(el.dataset.note!=null){const idx=Number(el.dataset.note);if(Number.isInteger(idx)&&state.saved[idx]){state.saved[idx].note=el.value;persist();}}
 }
 app.addEventListener('input',e=>updateBuffer(e.target));
 app.addEventListener('change',async e=>{
@@ -326,7 +326,7 @@ app.addEventListener('submit',async e=>{
  render();nextFrame();return;
  }
  if(form.id==='search-form'){
- if(p.mode==='general'){p.skills=$('#match-skills').value.slice(0,500);p.threshold=Math.max(0,Math.min(100,Number($('#match-threshold').value)));persist();}
+ if(p.mode==='general'){p.skills=$('#match-skills').value.slice(0,500);const rawThreshold=Number($('#match-threshold').value);p.threshold=Number.isFinite(rawThreshold)?Math.max(0,Math.min(100,rawThreshold)):85;persist();}
  const query=searchText.trim(),location=searchMarket.trim();searchResult=null;render();
  const rev=revision,submit=$('#search-form button');submit.disabled=true;note('#search-status','Checking employer job boards…');
  try{const r=await api('/api/search?'+new URLSearchParams({q:query,location,mode:p.mode}));if(rev===revision){if(p.mode==='general' && p.skills.trim()){
@@ -381,4 +381,3 @@ app.addEventListener('click',async e=>{
 activeMarket=p.markets.length===1?p.markets[0].id:'';searchMarket=p.markets[0]?.place||'';
 window.addEventListener('hashchange',()=>{render();if(page()==='applications')loadApplications();});
 render();loadApplications();
-
