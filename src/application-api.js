@@ -1,7 +1,7 @@
 async function applicationApi(req,env) {
   const user = req.headers.get('oai-authenticated-user-id');
   if (!user) return json({error:'Sign in to use your applications.'},401);
-  const select = 'SELECT job_id AS id,title,company,location,contact,applied,status,followup,version FROM applications WHERE user_id=?';
+  const select = 'SELECT job_id AS id,url,title,company,location,contact,applied,status,followup,version FROM applications WHERE user_id=?';
   if (req.method==='GET') {
     const {results} = await env.DB.prepare(select+' ORDER BY applied DESC, title, job_id').bind(user).all();
     return json({applications:results});
@@ -12,8 +12,8 @@ async function applicationApi(req,env) {
   if (!validApplication(data)) return json({error:'Check the application details.'},400);
   const {id,title,company,location,contact,applied,status,followup,version} = data;
   if (req.method==='POST') {
-    await env.DB.prepare('INSERT INTO applications(user_id,job_id,title,company,location,contact,applied,status,followup) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,job_id) DO NOTHING')
-      .bind(user,id,title,company,location,contact,applied,status,followup).run();
+    await env.DB.prepare('INSERT INTO applications(user_id,job_id,url,title,company,location,contact,applied,status,followup) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,job_id) DO NOTHING')
+      .bind(user,id,data.url||'',title,company,location,contact,applied,status,followup).run();
   } else {
     if (!Number.isSafeInteger(version)) return json({error:'Refresh the dashboard.'},400);
     const result = await env.DB.prepare('UPDATE applications SET contact=?,applied=?,status=?,followup=?,version=version+1 WHERE user_id=? AND job_id=? AND version=?')

@@ -1,7 +1,9 @@
 function json(obj,status=200){return Response.json(obj,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});}
 export default {async fetch(req,env){
-  const gate=await billingGate(req,env);if(gate)return gate;
+  if(!req.headers.get('oai-authenticated-user-id') && new URL(req.url).pathname!=='/style.css')return json({error:'Sign in required'},401);
   const u=new URL(req.url);
+  if(u.pathname==='/account')return Response.redirect(u.origin+'/',302);
+  if(u.pathname.startsWith('/account/'))return json({error:'Payments are disabled.'},403);
   if(u.pathname==='/api/applications'){
     try{return await applicationApi(req,env);}catch{return json({error:'Applications are temporarily unavailable.'},503);}
   }
@@ -9,7 +11,7 @@ export default {async fetch(req,env){
   if(u.pathname==='/api/search'){
     const q=(u.searchParams.get('q')||'').trim(),location=(u.searchParams.get('location')||'').trim();
     if(q.length<2||q.length>110||location.length>100)return json({error:'Enter a job title of 2–110 characters.'},400);
-    return json(await searchJobs(q,location));
+    return json(await searchJobs(q,location,fetch,u.searchParams.get('mode')));
   }
   if(u.pathname==='/api/employer'){
     const name=(u.searchParams.get('name')||'').trim().slice(0,250);

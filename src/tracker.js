@@ -28,6 +28,7 @@ export function contactLink(value) {
 }
 export function validApplication(row) {
   if (!row || !['id','title','company','location','contact','applied','status','followup'].every(k=>typeof row[k]==='string')) return false;
+  if (row.url && (typeof row.url!=='string' || row.url.length>2500 || !/^https:\/\//i.test(row.url)))return false;
   return row.id.length>0 && row.id.length<=8192 && row.title.trim().length>0 && row.title.length<=500 &&
     row.company.length<=500 && row.location.length<=500 && (!row.contact || !!contactLink(row.contact)) &&
     applicationStatuses.includes(row.status) && (!row.applied || validDay(row.applied)) &&

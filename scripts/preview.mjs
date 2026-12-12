@@ -7,6 +7,7 @@ mkdirSync('.sites-runtime',{recursive:true});
 const db=new DatabaseSync('.sites-runtime/preview.sqlite');
 if(!db.prepare("SELECT name FROM sqlite_master WHERE name='memberships'").get())db.exec(readFileSync('drizzle/0000_memberships.sql','utf8'));
 if(!db.prepare("SELECT name FROM sqlite_master WHERE name='applications'").get())db.exec(readFileSync('drizzle/0001_applications.sql','utf8'));
+if(!db.prepare('PRAGMA table_info(applications)').all().some(col=>col.name==='url'))db.exec(readFileSync('drizzle/0002_listing.sql','utf8'));
 const env={DB:{prepare(sql){return {bind(...args){const stmt=db.prepare(sql);return {first:async()=>stmt.get(...args),all:async()=>({results:stmt.all(...args)}),run:async()=>({meta:stmt.run(...args)})};}};}}};
 http.createServer(async(req,res)=>{
  try{

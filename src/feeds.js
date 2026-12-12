@@ -1,4 +1,4 @@
-import {advertisedContact} from './matching.js';
+import {advertisedContact,sponsorship} from './matching.js';
 import {registeredJobs} from './register.js';
 import {regionMatch} from './locations.js';
 const boards = [
@@ -76,7 +76,7 @@ export async function getListing(value,fetcher=fetch){
     return {...job,register:check.eligible[0]?.register||null,registerStatus:check.registerStatus};
   } catch(err){return {status:[404,410].includes(err.status)?'missing':'unavailable'};}
 }
-export async function searchJobs(query,location,fetcher=fetch) {
+export async function searchJobs(query,location,fetcher=fetch,mode="licensed") {
   const wanted=normalized(query).split(' ').filter(Boolean);
   const results=await Promise.allSettled(boards.map(async ([kind,company,name])=>{
     let url=endpoint(kind,company);
@@ -91,22 +91,26 @@ export async function searchJobs(query,location,fetcher=fetch) {
   const unique=new Map();
   for(const job of openings){if(!unique.has(job.id))unique.set(job.id,job);}
   const all=[...unique.values()].sort((a,b)=>Number(normalized(b.title)===normalized(query))-Number(normalized(a.title)===normalized(query))||a.title.localeCompare(b.title));
-  const {eligible, ...registry}=await registeredJobs(all,fetcher);
+  const {eligible, ...registry}=['explicit','general'].includes(mode)?{eligible:all}:await registeredJobs(all,fetcher);
   const candidates=eligible.slice(0,30), jobs=[];
   for(let offset=0;offset<candidates.length;offset+=6){
     const batch=await Promise.all(candidates.slice(offset,offset+6).map(async job=>{
       let recruiterContact=advertisedContact(job);
-      if(!recruiterContact && !job.html){
+      let description=job.html||'';
+      if(!description){
         const {kind,company,id}=job.feed;
         try{
           const data=await readJSON(endpoint(kind,company,id),fetcher);
           if(String(data.id)!==id)return null;
           const detail=normalizeJob(kind,company,job.company,data,true);
           if(detail.company!==job.company)return null;
-          recruiterContact=advertisedContact(detail);
+          recruiterContact=advertisedContact(detail);description=detail.html;
         }catch{return null;}
       }
-      return recruiterContact?{...job,html:undefined,recruiterContact}:null;
+      const matchText=description.replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/<[^>]+>/g,' ').slice(0,36000);
+      const evidence=mode==='explicit'?sponsorship(matchText):null;
+      if(evidence && evidence.status!=='offered')return null;
+      return recruiterContact?{...job,html:undefined,recruiterContact,sponsorQuote:evidence?.quote,matchText:mode==='general'?matchText:undefined}:null;
     }));
     jobs.push(...batch.filter(Boolean));
   }
